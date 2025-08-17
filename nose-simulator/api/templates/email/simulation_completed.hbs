@@ -1,0 +1,29 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>您的模拟已完成</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: #10b981; color: white; padding: 20px; text-align: center; }
+        .content { padding: 20px; background: #f9f9f9; }
+        .button { display: inline-block; padding: 12px 24px; background: #10b981; color: white; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>模拟完成！</h1>
+        </div>
+        <div class="content">
+            <h2>您好，{{name}}！</h2>
+            <p>您的鼻整形模拟已经完成，快来查看结果吧！</p>
+            <p>模拟类型：{{simulationType}}</p>
+            <p>处理时间：{{processingTime}}</p>
+            <a href="{{resultUrl}}" class="button">查看结果</a>
+        </div>
+    </div>
+</body>
+</html>
