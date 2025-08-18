@@ -6,6 +6,7 @@ import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { SimulationRecord, SimulationState, SimulationParameters } from '../../types';
 import { supabase } from '../../services/supabase';
 import { API_CONFIG } from '../../constants';
+import { ImageApi } from '../../services/api';
 import axios from 'axios';
 
 // 初始状态
@@ -168,6 +169,35 @@ export const deleteSimulation = createAsyncThunk(
   },
 );
 
+// 异步操作：上传图片
+export const uploadImage = createAsyncThunk(
+  'simulation/uploadImage',
+  async ({
+    uri,
+    name,
+    type,
+  }: {
+    uri: string;
+    name: string;
+    type: string;
+  }, { rejectWithValue }) => {
+    try {
+      const result = await ImageApi.uploadImage(uri);
+      
+      if (!result.success) {
+        throw new Error(result.message || '图片上传失败');
+      }
+
+      return {
+        imageId: result.data.imageId,
+        url: result.data.imageUrl,
+      };
+    } catch (error: any) {
+      return rejectWithValue(error.message || '图片上传失败');
+    }
+  },
+);
+
 // 异步操作：更新模拟状态
 export const updateSimulationStatus = createAsyncThunk(
   'simulation/updateSimulationStatus',
@@ -317,6 +347,20 @@ const simulationSlice = createSlice({
         state.error = null;
       })
       .addCase(deleteSimulation.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      // 上传图片
+      .addCase(uploadImage.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(uploadImage.fulfilled, (state, action) => {
+        state.loading = false;
+        state.error = null;
+      })
+      .addCase(uploadImage.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       })

@@ -18,7 +18,7 @@ const apiClient: AxiosInstance = axios.create({
 
 // 请求拦截器
 apiClient.interceptors.request.use(
-  async (config: AxiosRequestConfig) => {
+  async (config) => {
     // 添加认证token
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.access_token) {

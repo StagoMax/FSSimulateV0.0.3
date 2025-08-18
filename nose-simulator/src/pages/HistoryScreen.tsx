@@ -22,7 +22,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppDispatch, RootState } from '../store';
-import { getUserSimulations, deleteSimulation } from '../store/slices/simulationSlice';
+import { getSimulationHistory, deleteSimulation } from '../store/slices/simulationSlice';
 import { MainTabParamList, RootStackParamList } from '../navigation/AppNavigator';
 import { COLORS, FONT_SIZES, SPACING, BORDER_RADIUS } from '../constants';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -52,7 +52,7 @@ const HistoryScreen: React.FC = () => {
   const navigation = useNavigation<HistoryScreenNavigationProp>();
   const dispatch = useDispatch<AppDispatch>();
 
-  const { userSimulations, isLoading } = useSelector((state: RootState) => state.simulation);
+  const { history: userSimulations = [], loading: isLoading } = useSelector((state: RootState) => state.simulation);
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
@@ -72,7 +72,7 @@ const HistoryScreen: React.FC = () => {
    */
   const loadSimulations = async () => {
     try {
-      await dispatch(getUserSimulations()).unwrap();
+      await dispatch(getSimulationHistory()).unwrap();
     } catch (error: any) {
       console.error('加载历史记录失败:', error);
     }
@@ -152,10 +152,11 @@ const HistoryScreen: React.FC = () => {
    * 全选/取消全选
    */
   const toggleSelectAll = () => {
-    if (selectedItems.length === userSimulations.length) {
+    const simulations = userSimulations || [];
+    if (selectedItems.length === simulations.length) {
       setSelectedItems([]);
     } else {
-      setSelectedItems(userSimulations.map(item => item.id));
+      setSelectedItems(simulations.map(item => item.id));
     }
   };
 
@@ -304,7 +305,7 @@ const HistoryScreen: React.FC = () => {
             color={COLORS.primary}
           />
           <Text style={styles.toolbarButtonText}>
-            {selectedItems.length === userSimulations.length ? '取消全选' : '全选'}
+            {selectedItems.length === (userSimulations || []).length ? '取消全选' : '全选'}
           </Text>
         </TouchableOpacity>
 
@@ -341,11 +342,11 @@ const HistoryScreen: React.FC = () => {
           <View style={styles.headerLeft}>
             <Text style={styles.headerTitle}>历史记录</Text>
             <Text style={styles.headerSubtitle}>
-              {userSimulations.length > 0 ? `共 ${userSimulations.length} 条记录` : '暂无记录'}
+              {(userSimulations || []).length > 0 ? `共 ${(userSimulations || []).length} 条记录` : '暂无记录'}
             </Text>
           </View>
 
-          {userSimulations.length > 0 && (
+          {(userSimulations || []).length > 0 && (
             <TouchableOpacity
               style={styles.headerButton}
               onPress={toggleSelectionMode}
@@ -367,11 +368,11 @@ const HistoryScreen: React.FC = () => {
       <View style={styles.content}>
         {isLoading && !refreshing ? (
           <LoadingSpinner />
-        ) : userSimulations.length === 0 ? (
+        ) : (userSimulations || []).length === 0 ? (
           renderEmptyState()
         ) : (
           <FlatList
-            data={userSimulations}
+            data={userSimulations || []}
             renderItem={renderHistoryItem}
             keyExtractor={(item) => item.id}
             numColumns={2}

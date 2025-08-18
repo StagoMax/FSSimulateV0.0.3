@@ -18,7 +18,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { AppDispatch, RootState } from '../store';
-import { fetchUserSimulations } from '../store/slices/simulationSlice';
+import { getSimulationHistory } from '../store/slices/simulationSlice';
 import { MainTabParamList } from '../navigation/AppNavigator';
 import { COLORS, FONT_SIZES, SPACING, BORDER_RADIUS } from '../constants';
 import CustomButton from '../components/CustomButton';
@@ -64,11 +64,11 @@ const HomeScreen: React.FC = () => {
   const navigation = useNavigation<HomeScreenNavigationProp>();
   const dispatch = useDispatch<AppDispatch>();
   const { user } = useSelector((state: RootState) => state.auth);
-  const { simulations, isLoading } = useSelector((state: RootState) => state.simulation);
+  const { history: simulations = [], loading: isLoading } = useSelector((state: RootState) => state.simulation);
 
   useEffect(() => {
     // 获取用户的模拟历史
-    dispatch(fetchUserSimulations());
+    dispatch(getSimulationHistory());
   }, [dispatch]);
 
   /**
@@ -107,8 +107,9 @@ const HomeScreen: React.FC = () => {
    * 渲染统计信息
    */
   const renderStats = () => {
-    const totalSimulations = simulations.length;
-    const recentSimulations = simulations.filter(
+    const simulationsArray = simulations || [];
+    const totalSimulations = simulationsArray.length;
+    const recentSimulations = simulationsArray.filter(
       sim => new Date(sim.created_at).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000,
     ).length;
 
@@ -170,7 +171,7 @@ const HomeScreen: React.FC = () => {
         </View>
 
         {/* 最近活动 */}
-        {simulations.length > 0 && (
+        {(simulations || []).length > 0 && (
           <View style={styles.recentContainer}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>最近活动</Text>
@@ -184,7 +185,7 @@ const HomeScreen: React.FC = () => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.recentList}
             >
-              {simulations.slice(0, 5).map((simulation) => (
+              {(simulations || []).slice(0, 5).map((simulation) => (
                 <TouchableOpacity
                   key={simulation.id}
                   style={styles.recentItem}

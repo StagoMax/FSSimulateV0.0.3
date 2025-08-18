@@ -1,55 +1,53 @@
-/**
- * 个人资料页面组件
- */
-
 import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
   TouchableOpacity,
   Image,
   Alert,
   Switch,
   Linking,
+  StyleSheet,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { useSelector, useDispatch } from 'react-redux';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigation } from '@react-navigation/native';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import * as ImagePicker from 'expo-image-picker';
-import { AppDispatch, RootState } from '../store';
+
+import { RootState, AppDispatch } from '../store';
 import { logout, updateProfile } from '../store/slices/authSlice';
-import { MainTabParamList } from '../navigation/AppNavigator';
-import { COLORS, FONT_SIZES, SPACING, BORDER_RADIUS } from '../constants';
 import CustomButton from '../components/CustomButton';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
 
-type ProfileScreenNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Profile'>;
+type ProfileScreenNavigationProp = {
+  navigate: (screen: string, params?: any) => void;
+  goBack: () => void;
+};
 
-interface SettingItem {
+type SettingItem = {
   id: string;
   title: string;
-  subtitle?: string;
+  subtitle: string;
   icon: string;
-  type: 'navigation' | 'switch' | 'action';
+  type: 'switch' | 'navigation';
   value?: boolean;
-  onPress?: () => void;
   onValueChange?: (value: boolean) => void;
-  color?: string;
-}
+  onPress?: () => void;
+};
 
 /**
  * 个人资料页面组件
+ * 显示用户信息、统计数据和各种设置选项
  */
 const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
   const dispatch = useDispatch<AppDispatch>();
 
   const { user, isLoading } = useSelector((state: RootState) => state.auth);
-  const { userSimulations } = useSelector((state: RootState) => state.simulation);
+  const { history: userSimulations = [] } = useSelector((state: RootState) => state.simulation);
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [darkModeEnabled, setDarkModeEnabled] = useState(false);
@@ -275,22 +273,20 @@ const ProfileScreen: React.FC = () => {
    */
   const renderUserCard = () => (
     <View style={styles.userCard}>
-      <TouchableOpacity style={styles.avatarContainer} onPress={changeAvatar}>
+      <View style={styles.avatarContainer}>
         <Image
           source={{
-            uri: user?.avatar || 'https://via.placeholder.com/100x100/6366f1/ffffff?text=User',
+            uri: user?.avatar || 'https://via.placeholder.com/80x80/E0E0E0/999999?text=User',
           }}
           style={styles.avatar}
         />
-        <View style={styles.avatarOverlay}>
-          <Ionicons name="camera" size={20} color={COLORS.surface} />
-        </View>
-      </TouchableOpacity>
-
+        <TouchableOpacity style={styles.avatarOverlay} onPress={changeAvatar}>
+          <Ionicons name="camera" size={12} color={COLORS.surface} />
+        </TouchableOpacity>
+      </View>
       <View style={styles.userInfo}>
         <Text style={styles.userName}>{user?.name || '用户'}</Text>
         <Text style={styles.userEmail}>{user?.email || 'user@example.com'}</Text>
-
         <TouchableOpacity style={styles.editButton} onPress={editProfile}>
           <Ionicons name="create-outline" size={16} color={COLORS.primary} />
           <Text style={styles.editButtonText}>编辑资料</Text>
@@ -302,80 +298,71 @@ const ProfileScreen: React.FC = () => {
   /**
    * 渲染统计信息
    */
-  const renderStats = () => (
-    <View style={styles.statsContainer}>
-      <View style={styles.statItem}>
-        <Text style={styles.statNumber}>{userSimulations?.length || 0}</Text>
-        <Text style={styles.statLabel}>总模拟次数</Text>
+  const renderStats = () => {
+    const totalSimulations = userSimulations.length;
+    const favoriteCount = userSimulations.filter(sim => sim.isFavorite).length;
+    const sharedCount = userSimulations.filter(sim => sim.isShared).length;
+
+    return (
+      <View style={styles.statsContainer}>
+        <View style={styles.statItem}>
+          <Text style={styles.statNumber}>{totalSimulations}</Text>
+          <Text style={styles.statLabel}>总模拟次数</Text>
+        </View>
+        <View style={styles.statDivider} />
+        <View style={styles.statItem}>
+          <Text style={styles.statNumber}>{favoriteCount}</Text>
+          <Text style={styles.statLabel}>收藏数量</Text>
+        </View>
+        <View style={styles.statDivider} />
+        <View style={styles.statItem}>
+          <Text style={styles.statNumber}>{sharedCount}</Text>
+          <Text style={styles.statLabel}>分享数量</Text>
+        </View>
       </View>
-
-      <View style={styles.statDivider} />
-
-      <View style={styles.statItem}>
-        <Text style={styles.statNumber}>
-          {userSimulations?.filter(s => {
-            const date = new Date(s.createdAt);
-            const now = new Date();
-            const diffTime = Math.abs(now.getTime() - date.getTime());
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            return diffDays <= 7;
-          }).length || 0}
-        </Text>
-        <Text style={styles.statLabel}>本周模拟</Text>
-      </View>
-
-      <View style={styles.statDivider} />
-
-      <View style={styles.statItem}>
-        <Text style={styles.statNumber}>
-          {user?.createdAt ? Math.ceil((new Date().getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24)) : 0}
-        </Text>
-        <Text style={styles.statLabel}>使用天数</Text>
-      </View>
-    </View>
-  );
+    );
+  };
 
   /**
    * 渲染设置项
    */
-  const renderSettingItem = (item: SettingItem) => (
-    <TouchableOpacity
-      key={item.id}
-      style={styles.settingItem}
-      onPress={item.onPress}
-      disabled={item.type === 'switch'}
-      activeOpacity={0.8}
-    >
-      <View style={styles.settingLeft}>
-        <View style={[styles.settingIcon, { backgroundColor: item.color || `${COLORS.primary}20` }]}>
-          <Ionicons
-            name={item.icon as any}
-            size={20}
-            color={item.color || COLORS.primary}
-          />
-        </View>
-        <View style={styles.settingContent}>
-          <Text style={styles.settingTitle}>{item.title}</Text>
-          {item.subtitle && (
+  const renderSettingItem = (item: SettingItem) => {
+    const isLastItem = false; // 简化处理，实际应该检查是否为最后一项
+
+    return (
+      <TouchableOpacity
+        key={item.id}
+        style={[
+          styles.settingItem,
+          isLastItem && { borderBottomWidth: 0 },
+        ]}
+        onPress={item.onPress}
+        disabled={item.type === 'switch'}
+      >
+        <View style={styles.settingLeft}>
+          <View style={[styles.settingIcon, { backgroundColor: `${COLORS.primary}20` }]}>
+            <Ionicons name={item.icon as any} size={20} color={COLORS.primary} />
+          </View>
+          <View style={styles.settingContent}>
+            <Text style={styles.settingTitle}>{item.title}</Text>
             <Text style={styles.settingSubtitle}>{item.subtitle}</Text>
+          </View>
+        </View>
+        <View style={styles.settingRight}>
+          {item.type === 'switch' ? (
+            <Switch
+              value={item.value}
+              onValueChange={item.onValueChange}
+              trackColor={{ false: COLORS.outline, true: COLORS.primary }}
+              thumbColor={COLORS.surface}
+            />
+          ) : (
+            <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
           )}
         </View>
-      </View>
-
-      <View style={styles.settingRight}>
-        {item.type === 'switch' ? (
-          <Switch
-            value={item.value}
-            onValueChange={item.onValueChange}
-            trackColor={{ false: COLORS.outline, true: `${COLORS.primary}40` }}
-            thumbColor={item.value ? COLORS.primary : COLORS.surface}
-          />
-        ) : (
-          <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
-        )}
-      </View>
-    </TouchableOpacity>
-  );
+      </TouchableOpacity>
+    );
+  };
 
   /**
    * 渲染设置分组
